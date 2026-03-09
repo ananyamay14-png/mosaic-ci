@@ -1,0 +1,11 @@
+services:
+  mosaic-ci:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - META_ACCESS_TOKEN=${META_ACCESS_TOKEN}
+      - META_AD_COUNTRY=IN
+      - SCHEDULE_CRON=0 4 * * *
+    volumes:
+      - ./data:/app/data

@@ -1,0 +1,64 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Mosaic CI Dashboard</title>
+  <style>
+    body{font-family:Arial; margin:20px;} .row{display:flex;gap:10px;flex-wrap:wrap} .card{border:1px solid #ddd;padding:12px;border-radius:8px;margin:8px 0}
+    input,select,button{padding:8px}
+    #ads{max-height:60vh;overflow:auto}
+  </style>
+</head>
+<body>
+  <h2>Mosaic Competitive Intelligence Dashboard</h2>
+  <div class="row">
+    <select id="brand"><option value="">All brands</option>{% for c in competitors %}<option value="{{c.name}}">{{c.name}}</option>{% endfor %}</select>
+    <select id="format"><option value="">All formats</option><option value="static">Static</option><option value="video">Video</option><option value="carousel">Carousel</option></select>
+    <select id="theme"><option value="">All themes</option><option>ugc/testimonial</option><option>doctor/expert authority</option><option>offer/discount</option><option>problem-solution</option><option>community/storytelling</option><option>other</option></select>
+    <input id="recency" type="number" value="30" min="1" max="365"/>
+    <button onclick="loadAds()">Apply filters</button>
+  </div>
+
+  <h3>Live competitor search + add</h3>
+  <div class="row">
+    <input id="search" placeholder="Search competitor" oninput="searchCompetitors()"/>
+    <input id="newName" placeholder="New competitor name"/>
+    <button onclick="addCompetitor()">Add competitor</button>
+  </div>
+  <div id="searchResults"></div>
+
+  <h3>Ads</h3>
+  <div id="meta"></div>
+  <div id="ads"></div>
+
+<script>
+async function loadAds(){
+  const p=new URLSearchParams({
+    brand:document.getElementById('brand').value,
+    format:document.getElementById('format').value,
+    theme:document.getElementById('theme').value,
+    recency_days:document.getElementById('recency').value
+  });
+  const res=await fetch('/api/ads?'+p.toString());
+  const data=await res.json();
+  document.getElementById('meta').innerText=`${data.count} ads`;
+  document.getElementById('ads').innerHTML=data.items.map(a=>`<div class='card'><b>${a.competitor_name}</b> • ${a.ad_type} • ${a.creative_format}<br/>${a.message_theme}<br/>${(a.ad_text||'').slice(0,220)}</div>`).join('');
+}
+async function searchCompetitors(){
+  const q=document.getElementById('search').value;
+  if(!q){document.getElementById('searchResults').innerHTML=''; return;}
+  const res=await fetch('/api/competitors/search?q='+encodeURIComponent(q));
+  const data=await res.json();
+  document.getElementById('searchResults').innerHTML=data.items.map(c=>`<div class='card'>${c.name} → ${c.target_brand}<br/>${c.rationale}</div>`).join('');
+}
+async function addCompetitor(){
+  const name=document.getElementById('newName').value.trim();
+  if(!name) return;
+  const res=await fetch('/api/competitors',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name})});
+  if(res.ok){alert('Competitor added. Refresh to see in filter list.');}
+  else{alert('Failed to add competitor');}
+}
+loadAds();
+</script>
+</body>
+</html>
